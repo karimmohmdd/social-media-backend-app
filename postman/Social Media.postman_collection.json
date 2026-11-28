@@ -1,0 +1,2592 @@
+{
+  "info": {
+    "_postman_id": "45ab7809-4ca0-47a4-90d5-7de292889403",
+    "name": "Social Media API",
+    "description": "### Start here\n\nImport and select **Social Media Local**. Start the API with `npm run start:dev`. Set `accountEmail` and `accountPassword` in the active environment. Use the email address of an inbox you control.\n\nFor a new account, send **Sign up**, copy the email code to `confirmationOtp`, send **Confirm email**, then send **Log in**. For an existing verified account, begin with **Log in**. Run the requests individually while entering codes from email.\n\n### Test follow requests and privacy\n\nLog in to both accounts using the **Auth** and **Second account** folders. For an existing account, send **Get my profile** to populate its ID. Set the primary account to `private` in **Update privacy**. Use **Follow primary account** from the second account, then **List follow requests** and **Accept follow request** from the primary account. Retry **View primary profile** from the second account.\n\n`targetUserId` is the selected account for profile and follow requests. Search, suggestions, and the second-account profile fill it only when it is empty. Fetch pending follow requests to populate `requesterUserId`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const body = pm.request.body;",
+          "if (body && body.mode === \"raw\") {",
+          "  const markers = body.raw.matchAll(/\\{\\{([A-Za-z][A-Za-z0-9]*)Json\\}\\}/g);",
+          "  for (const marker of markers) {",
+          "    const value = pm.variables.get(marker[1]);",
+          "    if (value !== undefined && value !== null) {",
+          "      pm.variables.set(marker[1] + \"Json\", JSON.stringify(String(value)).slice(1, -1));",
+          "    }",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Registration, email verification, password recovery, and sessions.",
+      "item": [
+        {
+          "name": "Sign up",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "signup"
+              ]
+            },
+            "description": "Use an inbox you control. A six-digit code is sent by email. Enter it in the environment before confirming the email address.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{accountNameJson}}\",\n  \"email\": \"{{accountEmailJson}}\",\n  \"phone\": \"{{accountPhoneJson}}\",\n  \"password\": \"{{accountPasswordJson}}\",\n  \"confirmPassword\": \"{{accountPasswordJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"accountName\",\"accountEmail\",\"accountPhone\",\"accountPassword\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "",
+                  "  const profile = pm.response.json().data;",
+                  "  if (profile && typeof profile.id === \"string\") {",
+                  "    pm.environment.set(\"ownUserId\", profile.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm email",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/confirm-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "confirm-email"
+              ]
+            },
+            "description": "Paste the most recent email verification code. The code expires after three minutes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{accountEmailJson}}\",\n  \"otp\": \"{{confirmationOtpJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"accountEmail\",\"confirmationOtp\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "",
+                  "  pm.environment.set(\"confirmationOtp\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resend confirmation OTP",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "resend-otp"
+              ]
+            },
+            "description": "Request a new email verification code once the previous one expires.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{accountEmailJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"accountEmail\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "A successful response saves both tokens in the active environment.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{accountEmailJson}}\",\n  \"password\": \"{{accountPasswordJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"accountEmail\",\"accountPassword\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "",
+                  "  const tokens = pm.response.json().data;",
+                  "  pm.test(\"Response includes access and refresh tokens\", () => {",
+                  "    pm.expect(tokens.access_token).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(tokens.refresh_token).to.be.a(\"string\").and.not.be.empty;",
+                  "  });",
+                  "  if (tokens && typeof tokens.access_token === \"string\" && tokens.access_token &&",
+                  "      typeof tokens.refresh_token === \"string\" && tokens.refresh_token) {",
+                  "    pm.environment.set(\"accessToken\", tokens.access_token);",
+                  "    pm.environment.set(\"refreshToken\", tokens.refresh_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sessions",
+          "description": "Test token rotation before logging out.",
+          "item": [
+            {
+              "name": "Rotate tokens",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{refreshToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/rotate-token",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "rotate-token"
+                  ]
+                },
+                "description": "Send the refresh token after the access token expires. A successful response replaces both stored tokens. The previous refresh token is revoked."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"refreshToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  const tokens = pm.response.json().data;",
+                      "  pm.test(\"Response includes access and refresh tokens\", () => {",
+                      "    pm.expect(tokens.access_token).to.be.a(\"string\").and.not.be.empty;",
+                      "    pm.expect(tokens.refresh_token).to.be.a(\"string\").and.not.be.empty;",
+                      "  });",
+                      "  if (tokens && typeof tokens.access_token === \"string\" && tokens.access_token &&",
+                      "      typeof tokens.refresh_token === \"string\" && tokens.refresh_token) {",
+                      "    pm.environment.set(\"accessToken\", tokens.access_token);",
+                      "    pm.environment.set(\"refreshToken\", tokens.refresh_token);",
+                      "  }",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Log out current session",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "logout"
+                  ]
+                },
+                "description": "Revoke the current session using the access token.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  pm.environment.set(\"accessToken\", \"\");",
+                      "  pm.environment.set(\"refreshToken\", \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Log out all sessions",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "logout"
+                  ]
+                },
+                "description": "Revoke all sessions for the current account.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  pm.environment.set(\"accessToken\", \"\");",
+                      "  pm.environment.set(\"refreshToken\", \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Password recovery",
+          "description": "Request a code, copy it to resetOtp, optionally verify it, then reset the password.",
+          "item": [
+            {
+              "name": "Send password reset OTP",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/send-otp-forget-password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "send-otp-forget-password"
+                  ]
+                },
+                "description": "For local accounts, the server emails a reset code. This endpoint also responds with success when the email does not have a matching local account.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{accountEmailJson}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accountEmail\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify password reset OTP",
+              "request": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/verify-forget-password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "verify-forget-password"
+                  ]
+                },
+                "description": "Checks the code. The same code is used in the reset request.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{accountEmailJson}}\",\n  \"otp\": \"{{resetOtpJson}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accountEmail\",\"resetOtp\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reset password",
+              "request": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/reset-password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "reset-password"
+                  ]
+                },
+                "description": "On success, stores the new accountPassword, clears the used code and session tokens, and lets you log in with the new password.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{accountEmailJson}}\",\n  \"otp\": \"{{resetOtpJson}}\",\n  \"password\": \"{{newPasswordJson}}\",\n  \"confirmPassword\": \"{{newPasswordJson}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accountEmail\",\"resetOtp\",\"newPassword\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  pm.environment.set(\"accountPassword\", pm.environment.get(\"newPassword\"));",
+                      "  pm.environment.set(\"resetOtp\", \"\");",
+                      "  pm.environment.set(\"newPassword\", \"\");",
+                      "  pm.environment.set(\"accessToken\", \"\");",
+                      "  pm.environment.set(\"refreshToken\", \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Google Sign-In",
+          "description": "Configure the Google OAuth variables on the server first. For interactive sign-in, open http://localhost:3000/auth/google in your browser. Complete consent in the same browser and copy the resulting access_token and refresh_token into the environment. The Postman requests let you inspect the redirect and exercise the callback with a matching cookie and unused code.",
+          "item": [
+            {
+              "name": "Start Google sign-in",
+              "protocolProfileBehavior": {
+                "followRedirects": false
+              },
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/google",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "google"
+                  ]
+                },
+                "description": "Inspect the redirect to Google and the state cookie. Google Sign-In returns HTTP 503 until the server's Google OAuth settings are configured."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));",
+                      "if (pm.response.code === 302) {",
+                      "  const location = pm.response.headers.get(\"Location\");",
+                      "  const state = location && /[?&]state=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location);",
+                      "  pm.test(\"Google redirect includes a state\", () => pm.expect(Boolean(state)).to.equal(true));",
+                      "  if (state) {",
+                      "    pm.environment.set(\"googleState\", state[1]);",
+                      "    pm.environment.set(\"googleCode\", \"\");",
+                      "  }",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Google sign-in callback",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/google/callback?state={{googleState}}&code={{googleCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "google",
+                    "callback"
+                  ],
+                  "query": [
+                    {
+                      "key": "state",
+                      "value": "{{googleState}}"
+                    },
+                    {
+                      "key": "code",
+                      "value": "{{googleCode}}"
+                    }
+                  ]
+                },
+                "description": "For callback testing, use a fresh authorization code issued for this state. Keep the matching googleOAuthState cookie in the Postman cookie jar on the same host. An interactive browser callback consumes its code."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"googleState\",\"googleCode\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  const tokens = pm.response.json().data;",
+                      "  pm.test(\"Response includes access and refresh tokens\", () => {",
+                      "    pm.expect(tokens.access_token).to.be.a(\"string\").and.not.be.empty;",
+                      "    pm.expect(tokens.refresh_token).to.be.a(\"string\").and.not.be.empty;",
+                      "  });",
+                      "  if (tokens && typeof tokens.access_token === \"string\" && tokens.access_token &&",
+                      "      typeof tokens.refresh_token === \"string\" && tokens.refresh_token) {",
+                      "    pm.environment.set(\"accessToken\", tokens.access_token);",
+                      "    pm.environment.set(\"refreshToken\", tokens.refresh_token);",
+                      "  }",
+                      "  pm.environment.set(\"googleState\", \"\");",
+                      "  pm.environment.set(\"googleCode\", \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "description": "Uses the primary account's accessToken except for the legacy token-rotation request.",
+      "item": [
+        {
+          "name": "Profile and privacy",
+          "description": "Manage the signed-in account and access visible profiles.",
+          "item": [
+            {
+              "name": "Get my profile",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/get-profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "get-profile"
+                  ]
+                },
+                "description": "Saves the current account ID in the environment."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  const profile = pm.response.json().data;",
+                      "  if (profile && typeof profile.id === \"string\") {",
+                      "    pm.environment.set(\"ownUserId\", profile.id);",
+                      "  }",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get profile by ID",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/profile/{{targetUserId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "profile",
+                    "{{targetUserId}}"
+                  ]
+                },
+                "description": "A private profile returns 403 for other accounts until the owner accepts their follow request."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"targetUserId\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update my profile",
+              "request": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "profile"
+                  ]
+                },
+                "description": "Patch one or more of firstname, lastname, bio, phone, DOB, and gender. DOB accepts YYYY-MM-DD and phone uses E.164.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bio\": \"Testing the Social Media API\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Upload profile picture",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/upload-profile-pic",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "upload-profile-pic"
+                  ]
+                },
+                "description": "In Body > form-data, select a PNG or JPEG file for the profilePic field. Postman sets the multipart boundary.",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "profilePic",
+                      "type": "file",
+                      "src": null
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get my settings",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/settings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "settings"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update privacy",
+              "request": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/settings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "settings"
+                  ]
+                },
+                "description": "Set privacy to public or private in Social Media Local.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"privacy\": \"{{privacyJson}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accessToken\",\"privacy\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Search and suggestions",
+          "description": "The first result initializes targetUserId when it is empty. Set targetUserId to another result ID to select that profile.",
+          "item": [
+            {
+              "name": "Search users",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/search?q={{searchQuery}}&page={{page}}&limit={{limit}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "search"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "{{searchQuery}}"
+                    },
+                    {
+                      "key": "page",
+                      "value": "{{page}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"searchQuery\",\"page\",\"limit\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  const result = pm.response.json().data;",
+                      "  const first = result && Array.isArray(result.data) ? result.data[0] : undefined;",
+                      "  if (first && typeof first.id === \"string\" && !pm.environment.get(\"targetUserId\")) {",
+                      "    pm.environment.set(\"targetUserId\", first.id);",
+                      "  }",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get suggested users",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/suggestions?page={{page}}&limit={{limit}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "suggestions"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "{{page}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"page\",\"limit\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  const result = pm.response.json().data;",
+                      "  const first = result && Array.isArray(result.data) ? result.data[0] : undefined;",
+                      "  if (first && typeof first.id === \"string\" && !pm.environment.get(\"targetUserId\")) {",
+                      "    pm.environment.set(\"targetUserId\", first.id);",
+                      "  }",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Follow and follow requests",
+          "description": "Follow public profiles immediately or send a pending request to a private profile.",
+          "item": [
+            {
+              "name": "Follow user",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/follow/{{targetUserId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "follow",
+                    "{{targetUserId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"targetUserId\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Unfollow user",
+              "request": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/follow/{{targetUserId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "follow",
+                    "{{targetUserId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"targetUserId\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List follow requests",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/follow-requests?page={{page}}&limit={{limit}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "follow-requests"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "{{page}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    }
+                  ]
+                },
+                "description": "Loads the first pending request into requesterUserId. Choose a different requester by copying its userId into the variable."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"page\",\"limit\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  const result = pm.response.json().data;",
+                      "  const first = result && Array.isArray(result.data) ? result.data[0] : undefined;",
+                      "  pm.environment.set(\"requesterUserId\", first && typeof first.userId === \"string\" ? first.userId : \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Accept follow request",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/follow-requests/{{requesterUserId}}/accept",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "follow-requests",
+                    "{{requesterUserId}}",
+                    "accept"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"requesterUserId\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Decline follow request",
+              "request": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/follow-requests/{{requesterUserId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "follow-requests",
+                    "{{requesterUserId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"requesterUserId\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Legacy session routes",
+          "description": "Both paths are aliases for the session routes under Auth.",
+          "item": [
+            {
+              "name": "Rotate tokens through User",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{refreshToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/rotate-token",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "rotate-token"
+                  ]
+                },
+                "description": "Send the refresh token after the access token expires. A successful response replaces both stored tokens. The previous refresh token is revoked."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"refreshToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  const tokens = pm.response.json().data;",
+                      "  pm.test(\"Response includes access and refresh tokens\", () => {",
+                      "    pm.expect(tokens.access_token).to.be.a(\"string\").and.not.be.empty;",
+                      "    pm.expect(tokens.refresh_token).to.be.a(\"string\").and.not.be.empty;",
+                      "  });",
+                      "  if (tokens && typeof tokens.access_token === \"string\" && tokens.access_token &&",
+                      "      typeof tokens.refresh_token === \"string\" && tokens.refresh_token) {",
+                      "    pm.environment.set(\"accessToken\", tokens.access_token);",
+                      "    pm.environment.set(\"refreshToken\", tokens.refresh_token);",
+                      "  }",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Log out through User",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "logout"
+                  ]
+                },
+                "description": "Revoke the current session using the access token.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"accessToken\"];",
+                      "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "if (missing.length) {",
+                      "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                      "",
+                      "  pm.environment.set(\"accessToken\", \"\");",
+                      "  pm.environment.set(\"refreshToken\", \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Second account",
+      "description": "Use a second verified account to exercise public and private profile access. Its tokens are stored separately. Set secondEmail and secondPassword and enter secondConfirmationOtp if signing up.",
+      "item": [
+        {
+          "name": "Sign up second account",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "signup"
+              ]
+            },
+            "description": "Use an inbox you control. A six-digit code is sent by email. Enter it in the environment before confirming the email address.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{secondNameJson}}\",\n  \"email\": \"{{secondEmailJson}}\",\n  \"phone\": \"{{secondPhoneJson}}\",\n  \"password\": \"{{secondPasswordJson}}\",\n  \"confirmPassword\": \"{{secondPasswordJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"secondName\",\"secondEmail\",\"secondPhone\",\"secondPassword\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "",
+                  "  const profile = pm.response.json().data;",
+                  "  if (profile && typeof profile.id === \"string\") {",
+                  "    pm.environment.set(\"secondUserId\", profile.id);",
+                  "    if (!pm.environment.get(\"targetUserId\")) pm.environment.set(\"targetUserId\", profile.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm second account email",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/confirm-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "confirm-email"
+              ]
+            },
+            "description": "Paste the most recent email verification code. The code expires after three minutes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{secondEmailJson}}\",\n  \"otp\": \"{{secondConfirmationOtpJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"secondEmail\",\"secondConfirmationOtp\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "",
+                  "  pm.environment.set(\"secondConfirmationOtp\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resend second account OTP",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "resend-otp"
+              ]
+            },
+            "description": "Request a new email verification code once the previous one expires.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{secondEmailJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"secondEmail\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as second account",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "A successful response saves both tokens in the active environment.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{secondEmailJson}}\",\n  \"password\": \"{{secondPasswordJson}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"secondEmail\",\"secondPassword\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "",
+                  "  const tokens = pm.response.json().data;",
+                  "  pm.test(\"Response includes access and refresh tokens\", () => {",
+                  "    pm.expect(tokens.access_token).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(tokens.refresh_token).to.be.a(\"string\").and.not.be.empty;",
+                  "  });",
+                  "  if (tokens && typeof tokens.access_token === \"string\" && tokens.access_token &&",
+                  "      typeof tokens.refresh_token === \"string\" && tokens.refresh_token) {",
+                  "    pm.environment.set(\"secondAccessToken\", tokens.access_token);",
+                  "    pm.environment.set(\"secondRefreshToken\", tokens.refresh_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get second account profile",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/get-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "get-profile"
+              ]
+            },
+            "description": "Saves the current account ID in the environment."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"secondAccessToken\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "",
+                  "  const profile = pm.response.json().data;",
+                  "  if (profile && typeof profile.id === \"string\") {",
+                  "    pm.environment.set(\"secondUserId\", profile.id);",
+                  "    if (!pm.environment.get(\"targetUserId\")) pm.environment.set(\"targetUserId\", profile.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rotate second account tokens",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondRefreshToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/rotate-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "rotate-token"
+              ]
+            },
+            "description": "Send the refresh token after the access token expires. A successful response replaces both stored tokens. The previous refresh token is revoked."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"secondRefreshToken\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "",
+                  "  const tokens = pm.response.json().data;",
+                  "  pm.test(\"Response includes access and refresh tokens\", () => {",
+                  "    pm.expect(tokens.access_token).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(tokens.refresh_token).to.be.a(\"string\").and.not.be.empty;",
+                  "  });",
+                  "  if (tokens && typeof tokens.access_token === \"string\" && tokens.access_token &&",
+                  "      typeof tokens.refresh_token === \"string\" && tokens.refresh_token) {",
+                  "    pm.environment.set(\"secondAccessToken\", tokens.access_token);",
+                  "    pm.environment.set(\"secondRefreshToken\", tokens.refresh_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Follow primary account",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/follow/{{ownUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "follow",
+                "{{ownUserId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"ownUserId\",\"secondAccessToken\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "View primary profile",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/profile/{{ownUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "profile",
+                "{{ownUserId}}"
+              ]
+            },
+            "description": "A private primary profile returns 403 until the primary account accepts your follow request."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"ownUserId\",\"secondAccessToken\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unfollow primary account",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/follow/{{ownUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "follow",
+                "{{ownUserId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\",\"ownUserId\",\"secondAccessToken\"];",
+                  "const missing = required.filter((key) => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "if (missing.length) {",
+                  "  console.warn(\"Fill these variables in Social Media Local: \" + missing.join(\", \"));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"API reports success\", () => pm.expect(pm.response.json().status).to.equal(\"success\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
