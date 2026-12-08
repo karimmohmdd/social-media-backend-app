@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { LogoutActionEnum } from "../../common/enums/system.enum.ts";
 import { ProfilePrivacy } from "../../common/enums/user.enum.ts";
-import { validationFields } from "../../common/validation.ts";
+import { paginationFields, validationFields } from "../../common/validation.ts";
 
 export const logoutSchema = () =>
   z.object({
@@ -15,15 +15,14 @@ export const userIdSchema = () =>
 
 export type UserIdParams = z.infer<ReturnType<typeof userIdSchema>>["params"];
 
-const pageFields = {
-  page: z.coerce.number().int().min(1).max(1000).default(1),
-  limit: z.coerce.number().int().min(1).max(50).default(10),
-};
-
-export const peoplePageSchema = () => z.object({ query: z.object(pageFields) });
+export const peoplePageSchema = () =>
+  z.object({ query: z.object(paginationFields) });
 export const searchUsersSchema = () =>
   z.object({
-    query: z.object({ ...pageFields, q: z.string().trim().min(1).max(60) }),
+    query: z.object({
+      ...paginationFields,
+      q: z.string().trim().min(1).max(60),
+    }),
   });
 
 export const updateProfileSchema = () =>

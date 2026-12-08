@@ -1,4 +1,4 @@
-import type { UserDocument } from "../../DB/models/user.model.ts";
+import type { UserDocument } from "../../DB/Model/user.model.ts";
 import type { TokenPayload } from "../security/token.security.ts";
 
 declare global {

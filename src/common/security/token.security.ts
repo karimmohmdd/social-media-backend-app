@@ -13,7 +13,7 @@ import {
   ApplicationException,
   UnAuthorizedException,
 } from "../types/exceptions.ts";
-import { userRepository } from "../../DB/repositories/user.repo.ts";
+import { userRepository } from "../../DB/Repository/user.repository.ts";
 import { getRevokeTokenKey, setValue } from "../cache.service.ts";
 import { TokenTypeEnum } from "../enums/token.enum.ts";
 import { RoleEnum } from "../enums/user.enum.ts";

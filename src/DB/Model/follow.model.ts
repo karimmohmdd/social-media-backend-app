@@ -1,16 +1,6 @@
 import mongoose, { Schema } from "mongoose";
-import type { Types } from "mongoose";
-
-export enum FollowStatus {
-  Pending = "pending",
-  Accepted = "accepted",
-}
-
-export interface Follow {
-  follower: Types.ObjectId;
-  following: Types.ObjectId;
-  status: FollowStatus;
-}
+import { FollowStatus } from "../../common/enums/follow.enum.ts";
+import type { Follow } from "../../common/interface/follow.interface.ts";
 
 const followSchema = new Schema<Follow>(
   {

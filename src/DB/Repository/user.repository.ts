@@ -1,10 +1,9 @@
 import type { QueryFilter, Types } from "mongoose";
-import { DBRepository } from "../db.repo.ts";
-import userModel from "../models/user.model.ts";
-import type { User } from "../models/user.model.ts";
+import { DBRepository } from "./base.repository.ts";
+import userModel from "../Model/user.model.ts";
+import type { User } from "../../common/interface/user.interface.ts";
 
-const activeAccount = { deletedAt: null };
-const discoverableAccount = { ...activeAccount, confirmEmail: true };
+const discoverableAccount = { confirmEmail: true };
 
 type Page = { page: number; limit: number };
 
@@ -18,11 +17,11 @@ export class UserRepository extends DBRepository<User, { id: string }> {
   }
 
   findByEmail(email: string, filter: QueryFilter<User> = {}) {
-    return this.findOneDoc({ filter: { ...filter, email, ...activeAccount } });
+    return this.findOneDoc({ filter: { ...filter, email } });
   }
 
   findByGoogleId(googleId: string) {
-    return this.findOneDoc({ filter: { googleId, ...activeAccount } });
+    return this.findOneDoc({ filter: { googleId } });
   }
 
   findActiveById(id: string) {
@@ -39,7 +38,7 @@ export class UserRepository extends DBRepository<User, { id: string }> {
       filter: { ...discoverableAccount, _id: { $ne: viewerId }, $and: names },
       projection: "firstname lastname profilePicPath privacy",
       pagination,
-      sort: "firstname lastname _id",
+      sort: { firstname: 1, lastname: 1, _id: 1 },
     });
   }
 
@@ -48,7 +47,7 @@ export class UserRepository extends DBRepository<User, { id: string }> {
       filter: { ...discoverableAccount, _id: { $nin: excludedIds } },
       projection: "firstname lastname profilePicPath privacy",
       pagination,
-      sort: "-createdAt -_id",
+      sort: { createdAt: -1, _id: -1 },
     });
   }
 }

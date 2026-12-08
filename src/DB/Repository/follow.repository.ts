@@ -1,7 +1,8 @@
 import type { Types } from "mongoose";
-import { DBRepository, isDuplicateKey } from "../db.repo.ts";
-import followModel, { FollowStatus } from "../models/follow.model.ts";
-import type { Follow } from "../models/follow.model.ts";
+import { DBRepository, isDuplicateKey } from "./base.repository.ts";
+import followModel from "../Model/follow.model.ts";
+import { FollowStatus } from "../../common/enums/follow.enum.ts";
+import type { Follow } from "../../common/interface/follow.interface.ts";
 
 export class FollowRepository extends DBRepository<Follow, { id: string }> {
   constructor() {
@@ -46,7 +47,7 @@ export class FollowRepository extends DBRepository<Follow, { id: string }> {
     return this.findAndCountAllDoc({
       filter: { following, status: FollowStatus.Pending },
       pagination,
-      sort: "-_id",
+      sort: { _id: -1 },
     });
   }
 

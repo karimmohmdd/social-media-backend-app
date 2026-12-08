@@ -3,8 +3,8 @@ import {
   ConflictException,
   NotFoundException,
 } from "../../common/types/exceptions.ts";
-import { isDuplicateKey } from "../../DB/db.repo.ts";
-import { userRepository } from "../../DB/repositories/user.repo.ts";
+import { isDuplicateKey } from "../../DB/Repository/base.repository.ts";
+import { userRepository } from "../../DB/Repository/user.repository.ts";
 import { compareHash, hashValue } from "../../common/security/hash.ts";
 import { encryptData } from "../../common/security/encryption.ts";
 import { createLoginTokens } from "../../common/security/token.security.ts";
@@ -124,6 +124,5 @@ export async function resetPassword({
 }: ResetPasswordDto) {
   const user = await verifyForgotPassword({ email, otp }, true);
   user.password = await hashValue({ value: password });
-  user.changeCredencialesTime = new Date();
   await userRepository.save(user);
 }

@@ -14,8 +14,8 @@ import {
   UnAuthorizedException,
 } from "../../common/types/exceptions.ts";
 import { createLoginTokens } from "../../common/security/token.security.ts";
-import { isDuplicateKey } from "../../DB/db.repo.ts";
-import { userRepository } from "../../DB/repositories/user.repo.ts";
+import { isDuplicateKey } from "../../DB/Repository/base.repository.ts";
+import { userRepository } from "../../DB/Repository/user.repository.ts";
 
 export const googleStateTTL = 10 * 60;
 
@@ -23,7 +23,11 @@ const googleStateKey = (state: string) => "GoogleOAuth::" + state;
 
 function googleClient() {
   if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REDIRECT_URI) {
-    throw new ApplicationException("Google sign-in is not configured", 503);
+    throw new ApplicationException("Google sign-in is not configured", 503, {
+      GOOGLE_CLIENT_ID: GOOGLE_CLIENT_ID ? "configured" : "missing",
+      GOOGLE_CLIENT_SECRET: GOOGLE_CLIENT_SECRET ? "configured" : "missing",
+      GOOGLE_REDIRECT_URI: GOOGLE_REDIRECT_URI ? "configured" : "missing",
+    });
   }
   const redirect = URL.parse(GOOGLE_REDIRECT_URI);
   const localHTTP =
@@ -124,16 +128,11 @@ export async function completeGoogleSignIn({
   const existingUser = await userRepository.findByGoogleId(identity.sub);
   if (existingUser) return createLoginTokens({ user: existingUser });
 
-  const email = identity.email.toLowerCase();
-  if (await userRepository.findByEmail(email)) {
-    throw new ConflictException("An account already exists with this email");
-  }
-
   try {
     const user = await userRepository.createOneDoc({
       insertedData: {
         googleId: identity.sub,
-        email,
+        email: identity.email.toLowerCase(),
         firstname: identity.given_name?.trim().slice(0, 20) || "Google",
         lastname: identity.family_name?.trim().slice(0, 20) || "User",
         confirmEmail: true,

@@ -1,9 +1,12 @@
 import type {
+  ClientSession,
   Model,
   ProjectionType,
   QueryFilter,
   SaveOptions,
   Types,
+  UpdateQuery,
+  UpdateWithAggregationPipeline,
 } from "mongoose";
 
 type FindOptions<Data> = {
@@ -14,7 +17,7 @@ type FindOptions<Data> = {
 type FindAndCountOptions<Data> = FindOptions<Data> & {
   pagination?: { limit: number; page: number } | null;
   populate?: string;
-  sort?: string;
+  sort?: Record<string, 1 | -1>;
 };
 
 export function isDuplicateKey(error: unknown) {
@@ -82,7 +85,37 @@ export class DBRepository<Data, Virtuals = {}> {
     return document;
   }
 
-  async deleteDoc(filter: QueryFilter<Data>) {
-    return this.model.deleteOne(filter);
+  async findOneAndUpdateDoc({
+    filter,
+    update,
+  }: {
+    filter: QueryFilter<Data>;
+    update: UpdateQuery<Data> | UpdateWithAggregationPipeline;
+  }) {
+    const isPipeline = Array.isArray(update);
+    return this.model.findOneAndUpdate(filter, update, {
+      returnDocument: "after",
+      updatePipeline: isPipeline,
+      runValidators: !isPipeline,
+    });
+  }
+
+  async updateDoc({
+    filter,
+    update,
+    session,
+  }: {
+    filter: QueryFilter<Data>;
+    update: UpdateQuery<Data>;
+    session?: ClientSession;
+  }) {
+    return this.model.updateOne(filter, update, {
+      session,
+      runValidators: true,
+    });
+  }
+
+  async deleteDoc(filter: QueryFilter<Data>, session?: ClientSession) {
+    return this.model.deleteOne(filter, { session });
   }
 }

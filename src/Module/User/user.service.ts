@@ -10,12 +10,12 @@ import {
   revokeToken,
 } from "../../common/security/token.security.ts";
 import type { TokenPayload } from "../../common/security/token.security.ts";
-import type { UserDocument } from "../../DB/models/user.model.ts";
+import type { UserDocument } from "../../DB/Model/user.model.ts";
 import { LogoutActionEnum } from "../../common/enums/system.enum.ts";
 import { ProfilePrivacy } from "../../common/enums/user.enum.ts";
-import { FollowStatus } from "../../DB/models/follow.model.ts";
-import { userRepository } from "../../DB/repositories/user.repo.ts";
-import { followRepository } from "../../DB/repositories/follow.repo.ts";
+import { FollowStatus } from "../../common/enums/follow.enum.ts";
+import { userRepository } from "../../DB/Repository/user.repository.ts";
+import { followRepository } from "../../DB/Repository/follow.repository.ts";
 import { decryptData, encryptData } from "../../common/security/encryption.ts";
 import {
   delKey,
@@ -80,7 +80,9 @@ export class UserService {
     { phone, ...profile }: UpdateProfileDto,
   ) {
     user.set(profile);
-    if (phone !== undefined) user.phone = encryptData({ value: phone });
+    if (phone !== undefined) {
+      user.phone = encryptData({ value: phone });
+    }
     await userRepository.save(user);
     return this.getOwnProfile(user);
   }

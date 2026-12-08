@@ -1,11 +1,10 @@
 import dotenv from "dotenv";
 import path from "node:path";
 
+const isProduction = process.env.NODE_ENV === "PROD";
+
 dotenv.config({
-  path:
-    process.env.NODE_ENV == "PROD"
-      ? path.resolve("./.env.prod")
-      : path.resolve("./.env.dev"),
+  path: path.resolve(isProduction ? ".env.prod" : ".env.dev"),
 });
 
 export const PORT = Number(process.env.PORT) || 3000;
@@ -42,6 +41,8 @@ export const REDIS_URI = process.env.REDIS_URI;
 export const EMAIL_USER = process.env.EMAIL_USER;
 export const EMAIL_PASS = process.env.EMAIL_PASS;
 
-export const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
-export const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
-export const GOOGLE_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI;
+export const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID?.trim();
+export const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET?.trim();
+export const GOOGLE_REDIRECT_URI =
+  process.env.GOOGLE_REDIRECT_URI?.trim() ||
+  (isProduction ? undefined : `http://localhost:${PORT}/auth/google/callback`);

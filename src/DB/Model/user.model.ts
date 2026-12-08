@@ -4,26 +4,8 @@ import {
   ProfilePrivacy,
   RoleEnum,
 } from "../../common/enums/user.enum.ts";
-
-export interface User {
-  firstname: string;
-  lastname: string;
-  username?: string;
-  email: string;
-  password?: string;
-  googleId?: string;
-  phone?: string;
-  gender: GenderEnum;
-  role: RoleEnum;
-  DOB?: Date;
-  confirmEmail: boolean;
-  privacy?: ProfilePrivacy;
-  bio?: string;
-  profilePicPath?: string;
-  coverPicPath: string[];
-  deletedAt?: Date;
-  changeCredencialesTime?: Date;
-}
+import type { User } from "../../common/interface/user.interface.ts";
+import { applySoftDelete } from "./hooks/soft-delete.hook.ts";
 
 const userSchema = new Schema<User>(
   {
@@ -97,6 +79,14 @@ userSchema
     this.firstname = firstname;
     this.lastname = rest.join(" ");
   });
+
+userSchema.pre("save", function () {
+  if (!this.isNew && this.isModified("password")) {
+    this.changeCredencialesTime = new Date();
+  }
+});
+
+applySoftDelete(userSchema);
 
 const userModel = mongoose.model("Users", userSchema);
 
