@@ -16,10 +16,6 @@ export class CommentRepository extends DBRepository<Comment, { id: string }> {
     });
   }
 
-  findInPost(postId: string, commentId: string) {
-    return this.findOneDoc({ filter: { _id: commentId, postId } });
-  }
-
   async softDeleteByPost(
     postId: string,
     deletedAt: Date,

@@ -35,11 +35,6 @@ export class PostRepository extends DBRepository<Post, { id: string }> {
     };
   }
 
-  async findVisibleById(postId: string, user: UserDocument) {
-    const privacyFilter = await this.getPrivacyFilter(user);
-    return this.findOneDoc({ filter: { _id: postId, ...privacyFilter } });
-  }
-
   async react(postId: string, reaction: ReactionEnum, user: UserDocument) {
     const privacyFilter = await this.getPrivacyFilter(user);
     const createdBy = user._id;

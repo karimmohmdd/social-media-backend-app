@@ -38,20 +38,32 @@ export class PostService {
   }
 
   async getPost(postId: string, user: UserDocument) {
-    const post = await this._postRepo.findVisibleById(postId, user);
-    if (!post) throw new NotFoundException("Post not found");
+    const privacyFilter = await this._postRepo.getPrivacyFilter(user);
+    const post = await this._postRepo.findOneDoc({
+      filter: {
+        _id: postId,
+        ...privacyFilter,
+      },
+    });
+    if (!post) {
+      throw new NotFoundException("Post not found");
+    }
     return s3Service.withAttachments(post.toJSON());
   }
 
   private async findPost(postId: string) {
     const post = await this._postRepo.findByIdDoc({ id: postId });
-    if (!post) throw new NotFoundException("Post not found");
+    if (!post) {
+      throw new NotFoundException("Post not found");
+    }
     return post;
   }
 
   async react(postId: string, reaction: ReactionEnum, user: UserDocument) {
     const post = await this._postRepo.react(postId, reaction, user);
-    if (!post) throw new NotFoundException("Post not found");
+    if (!post) {
+      throw new NotFoundException("Post not found");
+    }
     return s3Service.withAttachments(post.toJSON());
   }
 
@@ -70,8 +82,12 @@ export class PostService {
       privacy?: PrivacyEnum;
       attachmentKeys?: string[];
     } = {};
-    if (content !== undefined) changes.content = content;
-    if (privacy !== undefined) changes.privacy = privacy;
+    if (content !== undefined) {
+      changes.content = content;
+    }
+    if (privacy !== undefined) {
+      changes.privacy = privacy;
+    }
     if (attachmentUploadIds !== undefined) {
       changes.attachmentKeys = await s3Service.confirmUploads(
         UploadPurpose.Post,
@@ -83,7 +99,9 @@ export class PostService {
       filter: { _id: postId, createdBy: user._id },
       update: { $set: changes },
     });
-    if (!updatedPost) throw new NotFoundException("Post not found");
+    if (!updatedPost) {
+      throw new NotFoundException("Post not found");
+    }
     return s3Service.withAttachments(updatedPost.toJSON());
   }
 
@@ -100,7 +118,9 @@ export class PostService {
         update: { $set: { deletedAt } },
         session,
       });
-      if (!matchedCount) throw new NotFoundException("Post not found");
+      if (!matchedCount) {
+        throw new NotFoundException("Post not found");
+      }
       await this._commentRepo.softDeleteByPost(postId, deletedAt, session);
     });
   }
