@@ -8,6 +8,9 @@ dotenv.config({
 });
 
 export const PORT = Number(process.env.PORT) || 3000;
+export const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN?.trim();
+export const AWS_REGION = process.env.AWS_REGION?.trim();
+export const AWS_S3_BUCKET = process.env.AWS_S3_BUCKET?.trim();
 
 export const USER_NAME = process.env.USER_NAME || "user";
 

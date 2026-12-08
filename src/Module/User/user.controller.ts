@@ -33,10 +33,10 @@ const userService = new UserService();
 
 userRouter.use(sessionController);
 
-userRouter.get("/get-profile", auth(), (req, res) => {
+userRouter.get("/get-profile", auth(), async (req, res) => {
   successResponse({
     res,
-    data: userService.getOwnProfile(getAuthData(req).user),
+    data: await userService.getOwnProfile(getAuthData(req).user),
   });
 });
 

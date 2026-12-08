@@ -14,6 +14,8 @@ import type { UserDocument } from "../../DB/Model/user.model.ts";
 import { LogoutActionEnum } from "../../common/enums/system.enum.ts";
 import { ProfilePrivacy } from "../../common/enums/user.enum.ts";
 import { FollowStatus } from "../../common/enums/follow.enum.ts";
+import { UploadPurpose } from "../../common/enums/upload.enum.ts";
+import { s3Service } from "../../common/services/s3.service.ts";
 import { userRepository } from "../../DB/Repository/user.repository.ts";
 import { followRepository } from "../../DB/Repository/follow.repository.ts";
 import { decryptData, encryptData } from "../../common/security/encryption.ts";
@@ -29,23 +31,28 @@ import type {
   UpdateSettingsDto,
 } from "./user.validation.ts";
 
-function profileCard(user: UserDocument) {
+async function profileCard(user: UserDocument) {
   return {
     id: user.id,
     username: user.username,
     firstname: user.firstname,
     lastname: user.lastname,
-    profilePicPath: user.profilePicPath,
+    profilePicPath: await s3Service.getAssetUrl(user.profilePicPath),
     privacy: user.privacy ?? ProfilePrivacy.Public,
   };
 }
 
+function getCoverUrls(user: UserDocument) {
+  const keys = user.coverPicPath ?? [];
+  return Promise.all(keys.map((key) => s3Service.getAssetUrl(key)));
+}
+
 export class UserService {
-  getOwnProfile(user: UserDocument) {
+  async getOwnProfile(user: UserDocument) {
     return {
-      ...profileCard(user),
+      ...(await profileCard(user)),
       bio: user.bio,
-      coverPicPath: user.coverPicPath,
+      coverPicPath: await getCoverUrls(user),
       email: user.email,
       phone: user.phone ? decryptData({ cipherText: user.phone }) : undefined,
       DOB: user.DOB,
@@ -68,20 +75,36 @@ export class UserService {
     }
 
     return {
-      ...profileCard(user),
+      ...(await profileCard(user)),
       bio: user.bio,
-      coverPicPath: user.coverPicPath,
+      coverPicPath: await getCoverUrls(user),
       followStatus: follow?.status ?? null,
     };
   }
 
   async updateProfile(
     user: UserDocument,
-    { phone, ...profile }: UpdateProfileDto,
+    { phone, profileUploadId, coverUploadIds, ...profile }: UpdateProfileDto,
   ) {
     user.set(profile);
     if (phone !== undefined) {
       user.phone = encryptData({ value: phone });
+    }
+    if (profileUploadId !== undefined) {
+      user.profilePicPath = profileUploadId
+        ? await s3Service.confirmUpload(
+            UploadPurpose.Profile,
+            user.id,
+            profileUploadId,
+          )
+        : undefined;
+    }
+    if (coverUploadIds !== undefined) {
+      user.coverPicPath = await s3Service.confirmUploads(
+        UploadPurpose.Cover,
+        user.id,
+        coverUploadIds,
+      );
     }
     await userRepository.save(user);
     return this.getOwnProfile(user);
@@ -151,7 +174,7 @@ export class UserService {
       user._id,
       pagination,
     );
-    return { data: data.map(profileCard), count };
+    return { data: await Promise.all(data.map(profileCard)), count };
   }
 
   async suggestUsers(user: UserDocument, pagination: PeoplePage) {
@@ -160,7 +183,7 @@ export class UserService {
       [user._id, ...followingIds],
       pagination,
     );
-    return { data: data.map(profileCard), count };
+    return { data: await Promise.all(data.map(profileCard)), count };
   }
 
   private async getTargetUser(userId: string) {

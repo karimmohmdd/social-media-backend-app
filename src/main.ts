@@ -1,11 +1,13 @@
 import express from "express";
+import cors from "cors";
 import authController from "./Module/Authentication/auth.controller.ts";
 import postRouter from "./Module/post/post.controller.ts";
 import userRouter from "./Module/User/user.controller.ts";
+import uploadRouter from "./Module/Upload/upload.controller.ts";
 import globalErrMiddleware from "./Middleware/error.middleware.ts";
 import notFoundMiddleware from "./Middleware/notFound.middleware.ts";
 import dbConnection, { databaseServicesReady } from "./DB/connection.db.ts";
-import { DB_URI, PORT, REDIS_URI } from "./config/config.ts";
+import { DB_URI, FRONTEND_ORIGIN, PORT, REDIS_URI } from "./config/config.ts";
 import helmet from "helmet";
 import getLimiter from "./common/rate-limit.ts";
 
@@ -18,6 +20,7 @@ async function bootstrap() {
   }
 
   app.use(helmet());
+  if (FRONTEND_ORIGIN) app.use(cors({ origin: FRONTEND_ORIGIN }));
 
   const limiter = getLimiter({ ttl: 15 * 60 });
 
@@ -27,7 +30,7 @@ async function bootstrap() {
 
   app.use("/assets", express.static("./assets"));
 
-  app.use(["/auth", "/user", "/posts"], (req, res, next) => {
+  app.use(["/auth", "/user", "/posts", "/uploads"], (req, res, next) => {
     if (servicesConfigured && databaseServicesReady()) return next();
     const msg = servicesConfigured
       ? "MongoDB or Redis is unavailable"
@@ -38,6 +41,7 @@ async function bootstrap() {
   app.use("/auth", authController);
   app.use("/user", userRouter);
   app.use("/posts", postRouter);
+  app.use("/uploads", uploadRouter);
 
   app.all("{/*dummy}", notFoundMiddleware);
   app.use(globalErrMiddleware);

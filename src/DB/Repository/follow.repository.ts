@@ -54,6 +54,16 @@ export class FollowRepository extends DBRepository<Follow, { id: string }> {
   findFollowingIds(follower: Types.ObjectId) {
     return this.model.distinct("following", { follower });
   }
+
+  async findFriendIds(userId: Types.ObjectId) {
+    const status = FollowStatus.Accepted;
+    const [following, followers] = await Promise.all([
+      this.model.distinct("following", { follower: userId, status }),
+      this.model.distinct("follower", { following: userId, status }),
+    ]);
+    const followerIds = new Set(followers.map((id) => id.toString()));
+    return following.filter((id) => followerIds.has(id.toString()));
+  }
 }
 
 export const followRepository = new FollowRepository();

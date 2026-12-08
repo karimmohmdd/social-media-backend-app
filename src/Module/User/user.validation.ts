@@ -1,7 +1,13 @@
 import * as z from "zod";
 import { LogoutActionEnum } from "../../common/enums/system.enum.ts";
 import { ProfilePrivacy } from "../../common/enums/user.enum.ts";
+import { UploadPurpose } from "../../common/enums/upload.enum.ts";
+import { uploadRules } from "../../common/services/s3.service.ts";
 import { paginationFields, validationFields } from "../../common/validation.ts";
+import {
+  uploadIdSchema,
+  uploadIdsSchema,
+} from "../Upload/upload.validation.ts";
 
 export const logoutSchema = () =>
   z.object({
@@ -35,6 +41,10 @@ export const updateProfileSchema = () =>
         phone: validationFields.phone.optional(),
         DOB: validationFields.DOB.optional(),
         gender: validationFields.gender.optional(),
+        profileUploadId: uploadIdSchema.nullable().optional(),
+        coverUploadIds: uploadIdsSchema(
+          uploadRules[UploadPurpose.Cover].count,
+        ).optional(),
       })
       .refine((data) => Object.keys(data).length > 0, {
         error: "Enter profile changes",

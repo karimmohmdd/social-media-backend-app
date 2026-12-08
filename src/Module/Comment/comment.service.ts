@@ -1,6 +1,8 @@
 import type { UserDocument } from "../../DB/Model/user.model.ts";
 import { CommentRepository } from "../../DB/Repository/comment.repository.ts";
 import { PostRepository } from "../../DB/Repository/post.repository.ts";
+import { UploadPurpose } from "../../common/enums/upload.enum.ts";
+import { s3Service } from "../../common/services/s3.service.ts";
 import {
   ForbiddenException,
   NotFoundException,
@@ -18,26 +20,53 @@ export class CommentService {
 
   async createComment(
     postId: string,
-    { content }: CreateCommentDto,
+    { content, attachmentUploadIds = [] }: CreateCommentDto,
     user: UserDocument,
   ) {
-    return this._postRepo.transaction(async (session) => {
-      const post = await this._postRepo.lockForComment(postId, session);
+    const privacyFilter = await this._postRepo.getPrivacyFilter(user);
+    const filter = { _id: postId, ...privacyFilter };
+    if (attachmentUploadIds.length) {
+      const post = await this._postRepo.findOneDoc({ filter });
+      if (!post) throw new NotFoundException("Post not found");
+    }
+    const attachmentKeys = await s3Service.confirmUploads(
+      UploadPurpose.Comment,
+      user.id,
+      attachmentUploadIds,
+    );
+    const comment = await this._postRepo.transaction(async (session) => {
+      const post = await this._postRepo.lockForComment(filter, session);
       if (!post) throw new NotFoundException("Post not found");
 
       return this._commentRepo.createOneDoc({
-        insertedData: { content, postId: post._id, createdBy: user._id },
+        insertedData: {
+          content,
+          attachmentKeys,
+          postId: post._id,
+          createdBy: user._id,
+        },
         options: { session },
       });
     });
+    return s3Service.withAttachments(comment.toJSON());
   }
 
-  async getPostComments(postId: string, query: ListCommentsDto) {
-    await this.findPost(postId);
-    return this._commentRepo.findByPost(postId, query);
+  async getPostComments(postId: string, query: ListCommentsDto, user: UserDocument) {
+    await this.findPost(postId, user);
+    const { data, count } = await this._commentRepo.findByPost(postId, query);
+    const comments = await Promise.all(
+      data.map((comment) => s3Service.withAttachments(comment.toJSON())),
+    );
+    return { data: comments, count };
   }
 
-  async getComment({ postId, commentId }: CommentIdParams) {
+  async getComment(params: CommentIdParams, user: UserDocument) {
+    await this.findPost(params.postId, user);
+    const comment = await this.findComment(params);
+    return s3Service.withAttachments(comment.toJSON());
+  }
+
+  private async findComment({ postId, commentId }: CommentIdParams) {
     const comment = await this._commentRepo.findInPost(postId, commentId);
     if (!comment) throw new NotFoundException("Comment not found");
     return comment;
@@ -45,31 +74,41 @@ export class CommentService {
 
   async updateComment(
     params: CommentIdParams,
-    { content }: UpdateCommentDto,
+    { content, attachmentUploadIds }: UpdateCommentDto,
     user: UserDocument,
   ) {
     const { postId, commentId } = params;
-    const comment = await this.getComment(params);
+    await this.findPost(postId, user);
+    const comment = await this.findComment(params);
     if (!comment.createdBy.equals(user._id)) {
       throw new ForbiddenException(
         "Only the comment owner can update this comment",
       );
     }
 
+    const changes: { content?: string; attachmentKeys?: string[] } = {};
+    if (content !== undefined) changes.content = content;
+    if (attachmentUploadIds !== undefined) {
+      changes.attachmentKeys = await s3Service.confirmUploads(
+        UploadPurpose.Comment,
+        user.id,
+        attachmentUploadIds,
+      );
+    }
     const updatedComment = await this._commentRepo.findOneAndUpdateDoc({
       filter: { _id: commentId, postId, createdBy: user._id },
-      update: { $set: { content } },
+      update: { $set: changes },
     });
     if (!updatedComment) throw new NotFoundException("Comment not found");
-    return updatedComment;
+    return s3Service.withAttachments(updatedComment.toJSON());
   }
 
   async deleteComment(
     { postId, commentId }: CommentIdParams,
     user: UserDocument,
   ) {
-    const post = await this.findPost(postId);
-    const comment = await this.getComment({ postId, commentId });
+    const post = await this.findPost(postId, user);
+    const comment = await this.findComment({ postId, commentId });
     if (
       !comment.createdBy.equals(user._id) &&
       !post.createdBy.equals(user._id)
@@ -86,8 +125,8 @@ export class CommentService {
     if (!matchedCount) throw new NotFoundException("Comment not found");
   }
 
-  private async findPost(postId: string) {
-    const post = await this._postRepo.findByIdDoc({ id: postId });
+  private async findPost(postId: string, user: UserDocument) {
+    const post = await this._postRepo.findVisibleById(postId, user);
     if (!post) throw new NotFoundException("Post not found");
     return post;
   }

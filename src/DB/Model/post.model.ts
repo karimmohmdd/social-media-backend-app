@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { ReactionEnum } from "../../common/enums/post.enum.ts";
+import { PrivacyEnum, ReactionEnum } from "../../common/enums/post.enum.ts";
 import type {
   Post,
   PostReaction,
@@ -17,6 +17,8 @@ const reactionSchema = new Schema<PostReaction>(
 const postSchema = new Schema<Post>(
   {
     content: { type: String, required: true, trim: true, maxlength: 5000 },
+    privacy: { type: String, enum: PrivacyEnum, default: PrivacyEnum.PUBLIC },
+    attachmentKeys: [String],
     deletedAt: { type: Date, select: false },
     reactions: { type: [reactionSchema], default: [] },
     createdBy: {

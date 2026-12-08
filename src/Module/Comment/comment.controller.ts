@@ -39,6 +39,7 @@ commentRouter.get("/", validation(listCommentsSchema), async (req, res) => {
   const result = await commentService.getPostComments(
     postId,
     getValidatedQuery<ListCommentsDto>(req),
+    getAuthData(req).user,
   );
   successResponse({ res, data: result });
 });
@@ -49,6 +50,7 @@ commentRouter.get(
   async (req, res) => {
     const result = await commentService.getComment(
       getValidatedParams<CommentIdParams>(req),
+      getAuthData(req).user,
     );
     successResponse({ res, data: result });
   },

@@ -49,7 +49,7 @@ postRouter.get("/", validation(listPostsSchema), async (req, res) => {
 
 postRouter.get("/:postId", validation(postIdSchema), async (req, res) => {
   const { postId } = getValidatedParams<PostIdParams>(req);
-  const result = await postService.getPost(postId);
+  const result = await postService.getPost(postId, getAuthData(req).user);
   successResponse({ res, data: result });
 });
 

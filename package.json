@@ -10,8 +10,12 @@
     "start:prod": "cross-env NODE_ENV=PROD node dist/main.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1186.0",
+    "@aws-sdk/s3-presigned-post": "^3.1186.0",
+    "@aws-sdk/s3-request-presigner": "^3.1186.0",
     "argon2": "^0.45.1",
     "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
     "cross-env": "^10.1.0",
     "crypto-js": "^4.2.0",
     "dotenv": "^17.4.2",
@@ -29,6 +33,7 @@
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
+    "@types/cors": "^2.8.19",
     "@types/crypto-js": "^4.2.2",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
